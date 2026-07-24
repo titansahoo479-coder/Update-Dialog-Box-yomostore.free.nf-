@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>YOMO ADMIN - Secure Cloud Control</title>
+    
+    <!-- Google Fonts (Outfit Only) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Official Firebase Web SDK CDN (Compat) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            /* Light theme colors - Slightly enhanced border color visibility */
+            --bg-base: #f7f5fd;
+            --primary: #7F00FF;
+            --primary-gradient: linear-gradient(135deg, #7F00FF, #E100FF);
+            --card-bg: #ffffff;
+            --text-main: #231145;
+            --text-sub: #6c5f80;
+            --border-color: #dbd1eb; /* Enhanced light-grey stroke */
+            --success: #00C853;
+            --error: #FF1744;
+            --btn-exit-default: linear-gradient(135deg, #FF496F, #FF5E3A);
+            --btn-update-default: linear-gradient(135deg, #00E5FF, #0077FF);
+        }
+
+        body.dark-theme {
+            /* Dark theme colors - Enhanced dark border visibility */
+            --bg-base: #120a21;
+            --card-bg: #1d1430;
+            --text-main: #f3ecff;
+            --text-sub: #a89cb8;
+            --border-color: #4a3a61; /* Enhanced dark stroke */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+        }
+
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+            background-color: var(--bg-base);
+            color: var(--text-main);
+        }
+
+        body {
+            padding-bottom: calc(60px + env(safe-area-inset-bottom));
+            padding-top: env(safe-area-inset-top);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* login page layout */
+        .login-screen-wrapper {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #efe8fc, #f8f5fd);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            padding: 20px;
+        }
+
+        body.dark-theme .login-screen-wrapper {
+            background: linear-gradient(135deg, #120a21, #1d1430);
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--card-bg);
+            border-radius: 30px;
+            padding: 32px 24px;
+            box-shadow: 0 15px 45px rgba(127, 0, 255, 0.08);
+            border: 1.8px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .login-badge {
+            width: 60px;
+            height: 60px;
+            background: var(--primary-gradient);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            box-shadow: 0 8px 24px rgba(127, 0, 255, 0.3);
+            margin-bottom: 24px;
+        }
+
+        .login-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-main);
+            text-transform: uppercase;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+        }
+
+        .login-desc {
+            font-size: 13px;
+            color: var(--text-sub);
+            font-weight: 500;
+            line-height: 1.5;
+            margin-bottom: 28px;
+        }
+
+        /* Header Area - Permanently Fixed at Top with enhanced 1.8px adaptable light-grey border */
+        header {
+            position: fixed !important;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 72px;
+            z-index: 99999 !important;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            background-color: var(--card-bg);
+            border: 1.8px solid var(--border-color) !important;
+            box-sizing: border-box;
+            box-shadow: 0 4px 20px rgba(127, 0, 255, 0.02);
+        }
+
+        /* Dashboard Top Wrapper - Pushes rest of content below fixed header */
+        .sticky-top-container {
+            position: relative;
+            background-color: var(--bg-base);
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            padding-top: 72px; 
+            box-shadow: 0 4px 20px rgba(127, 0, 255, 0.03);
+        }
+
+        body.dark-theme .sticky-top-container {
+            background-color: var(--bg-base);
+        }
+
+        /* Upgraded Metric Status widgets with enhanced 1.8px borders */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr) !important;
+            gap: 16px;
+            padding: 16px 24px;
+            width: 100%;
+        }
+
+        .stat-card {
+            background-color: var(--card-bg);
+            border-radius: 20px; 
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 8px 24px rgba(127, 0, 255, 0.03);
+            border: 1.8px solid var(--border-color) !important;
+            width: 100%;
+        }
+
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+            flex-shrink: 0;
+        }
+
+        .stat-icon.purple {
+            background-color: #f4ecff;
+            color: var(--primary);
+        }
+
+        .stat-icon.green {
+            background-color: #e5f9f0;
+            color: var(--success);
+        }
+
+        .stat-icon.red {
+            background-color: #fbe8ea;
+            color: var(--error);
+        }
+
+        .stat-info {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .stat-info .stat-value {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: -0.3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .stat-info .stat-label {
+            font-size: 10px;
+            color: var(--text-sub);
+            font-weight: 600;
+            margin-top: 2px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        @media (max-width: 400px) {
+            .stat-card {
+                padding: 10px;
+                gap: 8px;
+            }
+            .stat-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 16px;
+            }
+            .stat-info .stat-value {
+                font-size: 14px;
+            }
+            .stat-info .stat-label {
+                font-size: 9px;
+            }
+        }
+
+        /* Tab Bar styling */
+        .tabs {
+            display: flex;
+            border-bottom: 1.5px solid var(--border-color);
+            padding: 0 24px;
+            background-color: var(--card-bg);
+            gap: 8px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 14px 8px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text-sub);
+            background: none;
+            border: none;
+            cursor: pointer;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+        }
+
+        .tab-btn.active::after {
+            content: "";
+            position: absolute;
+            bottom: -1.5px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: var(--primary);
+            border-radius: 50px;
+        }
+
+        /* Main Scrollable Content Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            padding: 24px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .column-full {
+            display: grid;
+            gap: 24px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Prevent side-by-side structures on Mobile viewports */
+        #pane-manage, #pane-settings {
+            grid-template-columns: 1fr !important;
+        }
+
+        @media (min-width: 992px) {
+            #pane-manage {
+                grid-template-columns: 1.25fr 1fr !important;
+            }
+            #pane-settings {
+                grid-template-columns: 1fr 1fr !important;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .tabs {
+                padding: 0 16px;
+            }
+            .stats-container {
+                padding: 12px 16px;
+            }
+            .main-grid {
+                padding: 16px;
+                gap: 16px;
+            }
+            header {
+                padding: 12px 16px;
+                height: 64px; /* Mobile header fixed height */
+            }
+            .sticky-top-container {
+                padding-top: 64px; /* Offset top for mobile fixed header */
+            }
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+            font-size: 19px;
+            letter-spacing: -0.5px;
+        }
+
+        .admin-logo-icon {
+            width: 42px;
+            height: 42px;
+            background-color: #eaf1ff;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 119, 255, 0.15);
+        }
+
+        .header-logo span.badge {
+            font-size: 11px;
+            font-weight: 700;
+            background-color: #efe8fc;
+            color: var(--primary);
+            padding: 4px 10px;
+            border-radius: 50px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-left: 6px;
+        }
+
+        .header-right {
+            display: flex;
+        }
+
+        .btn-header-action {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: #f3ecff;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--primary);
+        }
+
+        .btn-header-action:active {
+            transform: scale(0.9);
+        }
+
+        .btn-header-action.red {
+            background-color: #fbe8ea;
+            color: var(--error);
+        }
+
+        /* Standalone App Cards & Form Cards with enhanced 1.8px borders */
+        .section-card {
+            background-color: var(--card-bg);
+            border-radius: 28px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(127, 0, 255, 0.04);
+            border: 1.8px solid var(--border-color) !important;
+            width: 100%;
+            box-sizing: border-box;
+            height: auto !important; 
+            align-self: start; 
+        }
+
+        /* App configurations layout as standalone cards with search */
+        #card-pushed-list {
+            background: transparent !important;
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+        }
+
+        #card-pushed-list .card-header {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 16px;
+            border-bottom: none !important;
+            padding-bottom: 0 !important;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        #card-pushed-list .input-group {
+            margin-bottom: 20px;
+        }
+
+        #card-pushed-list .input-field {
+            background-color: var(--card-bg) !important;
+            border: 1.8px solid var(--border-color) !important;
+            box-shadow: 0 4px 12px rgba(127, 0, 255, 0.02);
+        }
+
+        @media (max-width: 480px) {
+            .section-card {
+                padding: 16px;
+                border-radius: 18px;
+            }
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 20px;
+            border-bottom: 1.5px solid #faf5ff;
+            padding-bottom: 12px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .input-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #3B4CB8;
+            margin-bottom: 8px;
+            display: block;
+            letter-spacing: 0.5px;
+        }
+
+        .input-field {
+            width: 100%;
+            height: 52px; 
+            padding: 12px 16px;
+            border: 1.8px solid var(--border-color) !important;
+            border-radius: 16px;
+            font-size: 14px;
+            color: var(--text-main);
+            outline: none;
+            transition: all 0.25s ease;
+            box-sizing: border-box;
+            background-color: #fdfcff;
+        }
+
+        body.dark-theme .input-field {
+            background-color: #170d24;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(127, 0, 255, 0.1);
+            background-color: #ffffff;
+        }
+
+        body.dark-theme .input-field:focus {
+            background-color: #1d1430;
+        }
+
+        textarea.input-field {
+            height: auto;
+            min-height: 140px; 
+            resize: vertical;
+        }
+
+        select.input-field {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237F00FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            background-size: 16px;
+        }
+
+        /* Spacing switch aligned to right */
+        .switch-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1.5px solid rgba(235, 223, 240, 0.3);
+            gap: 16px;
+        }
+
+        .switch-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-main);
+            text-align: left;
+            flex: 1;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #e5daee;
+            transition: .3s;
+            border-radius: 30px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        /* Grid elements stacking correctly on Mobile viewports */
+        .color-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .color-row {
+                grid-template-columns: 1fr !important;
+                gap: 12px;
+            }
+        }
+
+        /* Button elements height */
+        .btn-primary {
+            width: 100%;
+            height: 52px;
+            border-radius: 16px;
+            background: var(--primary-gradient);
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 8px 25px rgba(127, 0, 255, 0.25);
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--primary);
+            border: 1.5px solid var(--primary);
+            height: 48px;
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        body.dark-theme .btn-secondary {
+            background: #1d1430;
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+
+        .btn-secondary:active {
+            background-color: #f7f3ff;
+        }
+
+        /* Capsule Toast Notification System */
+        .toast-wrapper {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translate(-50%, 30px);
+            background: linear-gradient(135deg, #7F00FF, #0077FF); 
+            color: #ffffff;
+            padding: 10px 24px;
+            border-radius: 30px; 
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 8px 25px rgba(127, 0, 255, 0.25);
+            opacity: 0;
+            transition: all 0.30s cubic-bezier(0.175, 0.885, 0.32, 1.25);
+            z-index: 11000;
+            white-space: nowrap;
+            pointer-events: none;
+            backdrop-filter: blur(4px); 
+        }
+
+        .toast-wrapper.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+
+        /* Configuration items spacing */
+        .app-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 15px;
+            max-height: none !important; 
+            overflow-y: visible;
+        }
+
+        /* Standalone custom app item cards with enhanced 1.8px borders */
+        .app-item {
+            display: flex !important;
+            flex-direction: row !important;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px !important;
+            border-radius: 20px !important; 
+            background-color: var(--card-bg) !important;
+            border: 1.8px solid var(--border-color) !important;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 18px rgba(127, 0, 255, 0.02) !important;
+            gap: 12px;
+            width: 100% !important;
+        }
+
+        body.dark-theme .app-item {
+            background-color: #170d24 !important;
+        }
+
+        .app-item:hover, .app-item.selected {
+            border-color: var(--primary) !important;
+            background-color: #f4ecff !important;
+        }
+
+        body.dark-theme .app-item:hover, body.dark-theme .app-item.selected {
+            background-color: #271638 !important;
+        }
+
+        .app-item-info {
+            display: flex !important;
+            align-items: center !important;
+            gap: 14px !important;
+            overflow: hidden;
+        }
+
+        .app-item-icon-wrapper {
+            width: 48px;
+            height: 48px;
+            background-color: #fff;
+            border-radius: 12px;
+            border: 2.5px solid #FF003C;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            flex-shrink: 0;
+        }
+
+        .app-item-icon {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .app-item-meta {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .app-item-name {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .app-item-pkg {
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-top: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .app-item-actions {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            gap: 8px !important;
+            flex-shrink: 0;
+        }
+
+        .btn-action-list {
+            width: 38px;
+            height: 38px;
+            border: none;
+            color: var(--primary);
+            cursor: pointer;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            background-color: #f3ecff;
+        }
+
+        body.dark-theme .btn-action-list {
+            background-color: #2a1b3d;
+        }
+
+        .btn-action-list.red {
+            color: var(--error);
+            background-color: #fbe8ea;
+        }
+
+        body.dark-theme .btn-action-list.red {
+            background-color: #3d1c24;
+        }
+
+        .btn-action-list:active {
+            transform: scale(0.9);
+        }
+
+        /* Java Dialog preview structure with enhanced 2px borders */
+        .preview-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px 0;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .java-dialog {
+            width: 100%;
+            max-width: 340px;
+            border-radius: 28px;
+            border: 2px solid var(--border-color) !important;
+            padding: 20px;
+            box-sizing: border-box;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+            text-align: left;
+            position: relative;
+            transform-origin: center;
+        }
+
+        @media (max-width: 380px) {
+            .java-dialog {
+                transform: scale(0.9);
+                margin: -15px 0;
+            }
+        }
+
+        .java-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .java-logo-wrapper {
+            width: 80px;
+            height: 80px;
+            background-color: #fff;
+            border-radius: 18px;
+            border: 3px solid #FF003C !important;
+            box-sizing: border-box;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            flex-shrink: 0;
+        }
+
+        .java-logo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 15px;
+        }
+
+        .java-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .java-title {
+            color: white;
+            font-size: 21px;
+            font-weight: 800;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .java-version {
+            color: #39FF14;
+            font-size: 14px;
+            font-weight: 700;
+            margin-top: 4px;
+        }
+
+        .java-desc-card {
+            background-color: #CCCCCC;
+            border-radius: 20px;
+            border: 1.5px solid #FFFFFF;
+            padding: 14px 12px;
+            margin-bottom: 15px;
+            max-height: 150px;
+            overflow-y: auto;
+            color: #000000;
+            font-size: 14px;
+            line-height: 1.4;
+            box-sizing: border-box;
+            white-space: pre-line;
+            font-weight: 500;
+        }
+
+        .java-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .java-btn {
+            flex: 1;
+            height: 52px;
+            border-radius: 18px;
+            border: 2px solid white;
+            color: black;
+            font-size: 14px;
+            font-weight: 800;
+            font-style: italic;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+        }
+
+        .java-credit {
+            font-size: 13px;
+            font-weight: 800;
+            color: black;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SECTION: YOMO CONSOLE LOGIN SCREEN -->
+    <div class="login-screen-wrapper" id="view-login-screen">
+        <div class="login-card">
+            <!-- Professional Lucide Lock Admin Icon -->
+            <div class="login-badge">
+                <i data-lucide="lock" style="width: 32px; height: 32px; stroke-width: 2.5px;"></i>
+            </div>
+            <h1 class="login-title">YOMO CONSOLE</h1>
+            <p class="login-desc">Log in using Firebase Database URL to manage storefront.</p>
+            
+            <div class="input-group" style="width: 100%; text-align: left;">
+                <label class="input-label" style="color: #3B4CB8;">DATABASE URL</label>
+                <input type="text" class="input-field" id="login-db-url" placeholder="https://your-db-default-rtdb.firebaseio.com/" style="width: 100%;">
+            </div>
+            
+            <button class="btn-primary" id="btn-login-action" onclick="handleLoginConnection()" style="margin-top: 20px; width: 100%;">
+                SIGN IN TO SECURE MODULE
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD VIEW -->
+    <div id="view-dashboard" style="display: none;">
+        
+        <!-- FIXED STICKY TOP CONTAINER -->
+        <div class="sticky-top-container">
+            <!-- Header Area -->
+            <header>
+                <div class="header-logo">
+                    <div class="admin-logo-icon">
+                        <i data-lucide="shield" style="width: 22px; height: 22px; stroke-width: 2.5px; color: #0077FF;"></i>
+                    </div>
+                    YOMO ADMIN <span class="badge">Secure</span>
+                </div>
+                <div class="header-right">
+                    <button class="btn-header-action red" onclick="clearFirebaseConfig()" title="Disconnect Database">
+                        <i data-lucide="log-out" style="width: 20px; height: 20px; stroke-width: 2.5px;"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Upgraded Metric Status widgets -->
+            <div class="stats-container">
+                <div class="stat-card" id="card-status-mode">
+                    <div class="stat-icon purple" id="mode-icon">
+                        📱
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="mode-text">Active</div>
+                        <div class="stat-label" id="mode-sub">Update Mode</div>
+                    </div>
+                </div>
+                <div class="stat-card" id="card-status-conn">
+                    <div class="stat-icon red" id="status-icon">
+                        🔒
+                    </div>
+                    <div class="stat-info">
+                        <div class="stat-value" id="status-text">Disconnected</div>
+                        <div class="stat-label" id="status-sub">Offline Node</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Navigation Tab bar -->
+            <div class="tabs">
+                <button class="tab-btn active" id="tab-manage" onclick="switchDashboardTab('manage')">Manage Updates</button>
+                <button class="tab-btn" id="tab-settings" onclick="switchDashboardTab('settings')">Settings & Preview</button>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="main-grid">
+
+            <!-- TAB 1: MANAGE UPDATES -->
+            <div class="column-full" id="pane-manage" style="display: grid; grid-template-columns: 1.15fr 1fr; gap: 24px; width: 100%;">
+                
+                <!-- Left Side: App Update Form (Section 1) -->
+                <div class="form-container">
+                    <div class="section-card" id="card-editor">
+                        <div class="card-header" id="editor-title-header">➕ Add New Application Update</div>
+                        
+                        <!-- Package Name field (Compulsory) -->
+                        <div class="input-group">
+                            <label class="input-label">Application Package Name (Compulsory)</label>
+                            <input type="text" class="input-field" id="input-pkg-name" placeholder="E.g. com.example.app" oninput="sanitizePackageInput(this); updateLocalPreviewFromForm();">
+                        </div>
+
+                        <div class="switch-group">
+                            <div class="switch-label">Enable Update Popup</div>
+                            <label class="switch">
+                                <input type="checkbox" id="input-enable" onchange="updateLocalPreviewFromForm()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="switch-group" style="margin-bottom: 20px;">
+                            <div class="switch-label">Force Update (Disables Back Press)</div>
+                            <label class="switch">
+                                <input type="checkbox" id="input-force" onchange="updateLocalPreviewFromForm()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="input-row color-row">
+                            <div class="input-group">
+                                <label class="input-label">App Title Name</label>
+                                <input type="text" class="input-field" id="input-title" placeholder="YOUTUBE PRO" oninput="updateLocalPreviewFromForm()">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">Target App Version (appVersion)</label>
+                                <div style="position: relative; display: flex; align-items: center;">
+                                    <input type="text" class="input-field" id="input-app-version" placeholder="1.0.0" oninput="updateLocalPreviewFromForm()" style="padding-right: 70px;">
+                                    <!-- Auto-Fetch indicator button -->
+                                    <button id="btn-auto-fetch" onclick="autoFetchInstalledVersion()" style="position: absolute; right: 8px; font-size: 10px; font-weight: 800; background-color: var(--primary); color: white; border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer;">FETCH</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-row color-row">
+                            <div class="input-group">
+                                <label class="input-label">Release Version (newVersion)</label>
+                                <input type="text" class="input-field" id="input-new-version" placeholder="2.0.0" oninput="updateLocalPreviewFromForm()">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">Icon Display Mode</label>
+                                <select class="input-field" id="input-icon-mode" onchange="toggleIconUrlField(); updateLocalPreviewFromForm();">
+                                    <option value="system">System Default Launcher</option>
+                                    <option value="custom">Custom Remote URL</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="input-group" id="group-logo-url" style="display: none;">
+                            <label class="input-label">Custom Logo Image URL</label>
+                            <input type="text" class="input-field" id="input-logo-url" placeholder="https://i.ibb.co/logo.png" oninput="updateLocalPreviewFromForm()">
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label">Update Download URL</label>
+                            <input type="text" class="input-field" id="input-update-url" placeholder="https://mediafire.com/file" oninput="updateLocalPreviewFromForm()">
+                        </div>
+
+                        <!-- Update Scheduler -->
+                        <div class="switch-group" style="padding-bottom: 8px;">
+                            <div class="switch-label" style="font-size: 13px; font-weight: 800; color: var(--primary);">🕒 Enable Update Scheduler</div>
+                            <label class="switch">
+                                <input type="checkbox" id="input-schedule-toggle" onchange="toggleSchedulerFields()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div id="group-scheduler-inputs" style="display: none; border-left: 3px solid var(--primary); padding-left: 14px; margin-bottom: 20px;">
+                            <div class="input-row color-row">
+                                <div class="input-group">
+                                    <label class="input-label">Schedule Date</label>
+                                    <input type="date" class="input-field" id="input-schedule-date">
+                                </div>
+                                <div class="input-group">
+                                    <label class="input-label">Schedule Time</label>
+                                    <input type="time" class="input-field" id="input-schedule-time">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label">Update Changelog Description (Supports Bullet Points)</label>
+                            <textarea class="input-field" id="input-description" placeholder="• New Features Added&#10;• Bugs Solved" oninput="updateLocalPreviewFromForm()"></textarea>
+                        </div>
+
+                        <div class="input-row color-row">
+                            <div class="input-group">
+                                <label class="input-label">Exit Button Label</label>
+                                <input type="text" class="input-field" id="input-btn-exit-text" placeholder="EXIT APP" oninput="updateLocalPreviewFromForm()">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">Update Button Label</label>
+                                <input type="text" class="input-field" id="input-btn-update-text" placeholder="UPDATE NOW" oninput="updateLocalPreviewFromForm()">
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label class="input-label">Developer Credit Footer Text</label>
+                            <input type="text" class="input-field" id="input-developer" placeholder="Mod by YOMO MODZ" oninput="updateLocalPreviewFromForm()">
+                        </div>
+
+                        <!-- Custom Gradients Section with dual picker buttons -->
+                        <div class="input-group">
+                            <label class="input-label">Dialog Background Gradient (Comma separated Hex, Left-Right)</label>
+                            <div style="position: relative; display: flex; align-items: center; width: 100%;">
+                                <input type="text" class="input-field" id="input-bg-gradient" placeholder="#5C74E5,#8FA2F8" oninput="updateLocalPreviewFromForm()" style="padding-right: 155px;">
+                                <div style="position: absolute; right: 8px; display: flex; gap: 4px; align-items: center; height: 100%;">
+                                    <button onclick="openDualColorPicker('input-bg-gradient')" style="font-size: 10px; font-weight: 800; background-color: var(--primary); color: white; border: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 2px;"><i data-lucide="palette" style="width: 12px; height: 12px;"></i> PICK</button>
+                                    <button onclick="resetGradientField('input-bg-gradient', '#5C74E5,#8FA2F8')" style="font-size: 10px; font-weight: 800; background-color: #fbe8ea; color: var(--error); border: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 2px;"><i data-lucide="rotate-ccw" style="width: 12px; height: 12px;"></i> RESET</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-row color-row">
+                            <div class="input-group">
+                                <label class="input-label">Exit Btn Gradient</label>
+                                <div style="position: relative; display: flex; align-items: center; width: 100%;">
+                                    <input type="text" class="input-field" id="input-exit-gradient" placeholder="#FF496F,#FF5E3A" oninput="updateLocalPreviewFromForm()" style="padding-right: 155px;">
+                                    <div style="position: absolute; right: 8px; display: flex; gap: 4px; align-items: center; height: 100%;">
+                                        <button onclick="openDualColorPicker('input-exit-gradient')" style="font-size: 10px; font-weight: 800; background-color: var(--primary); color: white; border: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 2px;"><i data-lucide="palette" style="width: 12px; height: 12px;"></i> PICK</button>
+                                        <button onclick="resetGradientField('input-exit-gradient', '#FF496F,#FF5E3A')" style="font-size: 10px; font-weight: 800; background-color: #fbe8ea; color: var(--error); border: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 2px;"><i data-lucide="rotate-ccw" style="width: 12px; height: 12px;"></i> RESET</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">Update Btn Gradient</label>
+                                <div style="position: relative; display: flex; align-items: center; width: 100%;">
+                                    <input type="text" class="input-field" id="input-update-gradient" placeholder="#00E5FF,#0077FF" oninput="updateLocalPreviewFromForm()" style="padding-right: 155px;">
+                                    <div style="position: absolute; right: 8px; display: flex; gap: 4px; align-items: center; height: 100%;">
+                                        <button onclick="openDualColorPicker('input-update-gradient')" style="font-size: 10px; font-weight: 800; background-color: var(--primary); color: white; border: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 2px;"><i data-lucide="palette" style="width: 12px; height: 12px;"></i> PICK</button>
+                                        <button onclick="resetGradientField('input-update-gradient', '#00E5FF,#0077FF')" style="font-size: 10px; font-weight: 800; background-color: #fbe8ea; color: var(--error); border: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 2px;"><i data-lucide="rotate-ccw" style="width: 12px; height: 12px;"></i> RESET</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Visibility Switches -->
+                        <div class="switch-group">
+                            <div class="switch-label">Show Application Logo</div>
+                            <label class="switch">
+                                <input type="checkbox" id="input-show-logo" checked onchange="updateLocalPreviewFromForm()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="switch-group">
+                            <div class="switch-label">Show Version Name</div>
+                            <label class="switch">
+                                <input type="checkbox" id="input-show-version" checked onchange="updateLocalPreviewFromForm()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="switch-group">
+                            <div class="switch-label">Show Changelog Box</div>
+                            <label class="switch">
+                                <input type="checkbox" id="input-show-desc" checked onchange="updateLocalPreviewFromForm()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="switch-group">
+                            <div class="switch-label">Show Action Buttons</div>
+                            <label class="switch">
+                                <input type="checkbox" id="input-show-buttons" checked onchange="updateLocalPreviewFromForm()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="switch-group" style="margin-bottom: 25px;">
+                            <div class="switch-label">Show Developer Credit Footer</div>
+                            <label class="switch">
+                                <input type="checkbox" id="input-show-credit" checked onchange="updateLocalPreviewFromForm()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <!-- Fixed Layout Buttons -->
+                        <div class="color-row">
+                            <button class="btn-secondary" id="btn-cancel-edit" onclick="triggerCancelEditAction()" style="display: none;">Cancel Edit</button>
+                            <button class="btn-primary" id="btn-publish" onclick="triggerPublishAction()">Publish Configuration</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Side: Application list (Section 2 - Standalone App Cards style) -->
+                <div class="list-container">
+                    <div class="section-card" id="card-pushed-list" style="height: auto;">
+                        <div class="card-header">📂 Active Update Configurations</div>
+                        
+                        <div class="input-group">
+                            <input type="text" class="input-field" id="search-pushed-input" placeholder="Search pushed apps..." oninput="filterPushedList()">
+                        </div>
+
+                        <div class="app-list" id="pushed-apps-container">
+                            <!-- Populated dynamically via Firebase events -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: SETTINGS (Section 3: Live Preview + Default Fills) -->
+            <div class="column-full" id="pane-settings" style="display: none; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%;">
+                
+                <!-- Left Side: Live Preview -->
+                <div class="preview-container">
+                    <div class="section-card" style="text-align: center;">
+                        <div class="card-header" style="justify-content: center;">📺 Java Dialog Live Preview Replica</div>
+                        <div class="preview-wrapper">
+                            <div class="java-dialog" id="preview-dialog">
+                                <div class="java-header">
+                                    <div class="java-logo-wrapper" id="preview-logo-wrapper">
+                                        <img src="data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2'%3e%3crect x='2' y='2' width='20' height='20' rx='5' ry='5'%3e%3c/rect%3e%3cpath d='M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z'%3e%3c/svg%3e" class="java-logo" id="preview-logo-img">
+                                    </div>
+                                    <div class="java-details">
+                                        <div class="java-title" id="preview-title">YOUTUBE PRO</div>
+                                        <div class="java-version" id="preview-version">Version 2.0.0</div>
+                                    </div>
+                                </div>
+
+                                <div class="java-desc-card" id="preview-desc-card">
+                                    • Loading logs...
+                                </div>
+
+                                <div class="java-buttons" id="preview-buttons">
+                                    <div class="java-btn" id="preview-btn-exit">EXIT APP</div>
+                                    <div class="java-btn" id="preview-btn-update">UPDATE NOW</div>
+                                </div>
+
+                                <div class="java-credit" id="preview-credit">Mod by YOMO MODZ</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Side: Settings & Default Fills -->
+                <div class="settings-container-pane">
+                    <div class="section-card" id="card-global-settings" style="height: auto;">
+                        <div class="card-header">🛠️ Global Settings & Default Fills</div>
+
+                        <!-- Default Fill configurations -->
+                        <div style="border: 1.5px dashed var(--border-color); padding: 18px; border-radius: 20px; background-color: #fbf9ff; margin-bottom: 20px;">
+                            <div style="font-size: 13px; font-weight: 800; color: var(--primary); margin-bottom: 15px;">🌟 Setup Default Fill Values</div>
+                            
+                            <div class="input-group">
+                                <label class="input-label">Default Credit Text</label>
+                                <input type="text" class="input-field" id="default-developer" placeholder="Mod by YOMO MODZ">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">Default Exit Btn Text</label>
+                                <input type="text" class="input-field" id="default-btn-exit-text" placeholder="EXIT APP">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">Default Update Btn Text</label>
+                                <input type="text" class="input-field" id="default-btn-update-text" placeholder="UPDATE NOW">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">Default Update URL</label>
+                                <input type="text" class="input-field" id="default-update-url" placeholder="https://mediafire.com/file">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">Default Bg Gradient</label>
+                                <div style="position: relative; display: flex; align-items: center; width: 100%;">
+                                    <input type="text" class="input-field" id="default-bg-gradient" placeholder="#5C74E5,#8FA2F8" style="padding-right: 155px;">
+                                    <div style="position: absolute; right: 8px; display: flex; gap: 4px; align-items: center; height: 100%;">
+                                        <button onclick="openDualColorPicker('default-bg-gradient')" style="font-size: 10px; font-weight: 800; background-color: var(--primary); color: white; border: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 2px;"><i data-lucide="palette" style="width: 12px; height: 12px;"></i> PICK</button>
+                                        <button onclick="resetGradientField('default-bg-gradient', '#5C74E5,#8FA2F8')" style="font-size: 10px; font-weight: 800; background-color: #fbe8ea; color: var(--error); border: none; padding: 6px 8px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 2px;"><i data-lucide="rotate-ccw" style="width: 12px; height: 12px;"></i> RESET</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label">Default Description</label>
+                                <textarea class="input-field" id="default-description" placeholder="• New Features Added"></textarea>
+                            </div>
+
+                            <button class="btn-secondary" id="btn-save-defaults" onclick="triggerSaveDefaultsAction()">Save Default Fills</button>
+                        </div>
+
+                        <!-- Theme & Backup/Restore Configuration -->
+                        <div style="margin-top: 24px; padding-top: 15px; border-top: 1.5px solid var(--border-color);">
+                            <div class="input-label" style="margin-bottom: 12px;">🎨 Theme Customization</div>
+                            <div class="switch-group" style="border: none; padding: 0 0 16px 0;">
+                                <div class="switch-label">Enable Dark Mode Theme</div>
+                                <label class="switch">
+                                    <input type="checkbox" id="input-theme-toggle" onchange="toggleThemeMode()">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div style="padding-top: 8px;">
+                            <div class="input-label">💾 Backup & Restore Database Node</div>
+                            <div class="color-row">
+                                <button class="btn-secondary" id="btn-backup-db" onclick="triggerBackupAction()">Backup JSON</button>
+                                <button class="btn-secondary" id="btn-restore-db" onclick="triggerRestoreUpload()">Restore JSON</button>
+                            </div>
+                            <input type="file" id="restore-file-input" style="display: none;" onchange="handleRestoreUpload(this)">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Micro Modal for Dual Color Picking (FIXED: Center align-self and margin setup) -->
+    <div id="dual-picker-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100000; align-items: center; justify-content: center; padding: 20px;">
+        <div class="section-card" style="max-width: 320px; background: var(--card-bg); border-radius: 24px; padding: 24px; text-align: center; border: 1.8px solid var(--border-color); box-shadow: 0 10px 40px rgba(0,0,0,0.15); align-self: center !important; margin: 0 auto !important;">
+            <div style="font-size: 16px; font-weight: 800; margin-bottom: 16px; color: var(--primary);">🎨 Select Gradient Colors</div>
+            <div style="display: flex; justify-content: space-around; margin-bottom: 20px; gap: 16px;">
+                <div>
+                    <div style="font-size: 11px; font-weight: 700; margin-bottom: 6px; text-transform: uppercase;">Color 1</div>
+                    <input type="color" id="modal-color-1" value="#5C74E5" style="width: 60px; height: 60px; border: none; cursor: pointer; border-radius: 12px; background: transparent;">
+                </div>
+                <div>
+                    <div style="font-size: 11px; font-weight: 700; margin-bottom: 6px; text-transform: uppercase;">Color 2</div>
+                    <input type="color" id="modal-color-2" value="#8FA2F8" style="width: 60px; height: 60px; border: none; cursor: pointer; border-radius: 12px; background: transparent;">
+                </div>
+            </div>
+            <!-- Live Preview of Gradient Selection -->
+            <div id="modal-gradient-preview" style="width: 100%; height: 40px; border-radius: 12px; margin-bottom: 20px; border: 1.8px solid var(--border-color); background: linear-gradient(to right, #5C74E5, #8FA2F8);"></div>
+            <div style="display: flex; gap: 8px;">
+                <button class="btn-secondary" onclick="closeDualColorPicker()" style="height: 44px; font-size: 13px;">Cancel</button>
+                <button class="btn-primary" onclick="confirmDualColorSelection()" style="height: 44px; font-size: 13px;">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Capsule Toast system -->
+    <div id="toast-container" style="position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 10000; display: flex; flex-direction: column; gap: 8px; pointer-events: none;"></div>
+
+    <script>
+        let dbUrl = "";
+        let syncInterval = null;
+        let localAppsDatabase = {}; // Local memory of Firebase applications node
+        let isEditingActive = false; // State-guard for active inline editing
+        let editingCardId = null; // Track current active card unique record ID
+        let activeToastTimeout = null;
+        let activePickerTargetId = ""; // Track color picker target field
+
+        // Auto-reconnect on Page load
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedUrl = localStorage.getItem('yomo_db_url');
+            
+            // Theme check initialization
+            const darkThemeActive = localStorage.getItem('yomo_dark_theme') === 'true';
+            document.getElementById('input-theme-toggle').checked = darkThemeActive;
+            if (darkThemeActive) {
+                document.body.classList.add('dark-theme');
+            }
+
+            if (savedUrl) {
+                document.getElementById('login-db-url').value = savedUrl;
+                document.getElementById('view-login-screen').style.display = 'none';
+                document.getElementById('view-dashboard').style.display = 'block';
+                connectFirebase(savedUrl);
+            }
+            tryCreateIcons();
+        });
+
+        // Initialize Lucide Icons Safely
+        function tryCreateIcons() {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+        }
+
+        // Toggle Theme
+        function toggleThemeMode() {
+            const toggle = document.getElementById('input-theme-toggle').checked;
+            if (toggle) {
+                document.body.classList.add('dark-theme');
+                localStorage.setItem('yomo_dark_theme', 'true');
+            } else {
+                document.body.classList.remove('dark-theme');
+                localStorage.setItem('yomo_dark_theme', 'false');
+            }
+        }
+
+        // Action Button Loading Spinner helper
+        function triggerButtonLoading(btnId, callback) {
+            const btn = document.getElementById(btnId);
+            if (!btn || btn.disabled) return;
+            
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<span class="spinner"></span> Processing...`;
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+                if (callback) callback();
+                tryCreateIcons();
+            }, 2000); // 2 seconds delay strictly
+        }
+
+        // Connect Firebase Node via REST API url
+        function handleLoginConnection() {
+            triggerButtonLoading('btn-login-action', () => {
+                let urlInput = document.getElementById('login-db-url').value.trim();
+
+                if (!urlInput) {
+                    showToast("URL Required!", "error");
+                    return;
+                }
+
+                if (!urlInput.startsWith("http://") && !urlInput.startsWith("https://")) {
+                    urlInput = "https://" + urlInput;
+                }
+                if (!urlInput.endsWith("/")) {
+                    urlInput = urlInput + "/";
+                }
+
+                // Immediately switch to dashboard
+                localStorage.setItem('yomo_db_url', urlInput);
+                document.getElementById('view-login-screen').style.display = 'none';
+                document.getElementById('view-dashboard').style.display = 'block';
+                
+                connectFirebase(urlInput);
+            });
+        }
+
+        function handleFirebaseConnection() {
+            let urlInput = document.getElementById('login-db-url').value.trim();
+
+            if (!urlInput) {
+                showToast("URL Required!", "error");
+                return;
+            }
+
+            if (!urlInput.startsWith("http://") && !urlInput.startsWith("https://")) {
+                urlInput = "https://" + urlInput;
+            }
+            if (!urlInput.endsWith("/")) {
+                urlInput = urlInput + "/";
+            }
+
+            connectFirebase(urlInput);
+        }
+
+        function connectFirebase(formattedUrl) {
+            dbUrl = formattedUrl;
+            updateConnectionStatus(false, "Connecting...");
+            
+            const checkUrl = dbUrl + "apps.json?nocache=" + Date.now();
+            
+            fetch(checkUrl)
+                .then(response => {
+                    if (!response.ok) throw new Error("HTTP error " + response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    updateConnectionStatus(true);
+                    
+                    localAppsDatabase = data || {};
+                    renderPushedList();
+                    
+                    // Show editor, settings, and list cards
+                    document.getElementById('card-editor').style.display = 'block';
+                    document.getElementById('card-pushed-list').style.display = 'block';
+                    document.getElementById('card-global-settings').style.display = 'block';
+                    
+                    clearForm();
+                    showToast("Login OK", "success");
+                    
+                    // Load saved default values into editor if any
+                    loadAndApplyDefaultFillSettings();
+
+                    // Start active real-time polling
+                    startRealtimeSyncListener();
+                    tryCreateIcons();
+                })
+                .catch(error => {
+                    // Soft fallbacks for offline mode
+                    updateConnectionStatus(false, "Offline Mode");
+                    showToast("Notice: Loaded in offline bypass mode", "info");
+                    
+                    document.getElementById('card-editor').style.display = 'block';
+                    document.getElementById('card-pushed-list').style.display = 'block';
+                    document.getElementById('card-global-settings').style.display = 'block';
+                    
+                    clearForm();
+                    loadAndApplyDefaultFillSettings();
+                    tryCreateIcons();
+                });
+        }
+
+        function updateConnectionStatus(connected, customText) {
+            const icon = document.getElementById('status-icon');
+            const text = document.getElementById('status-text');
+            const sub = document.getElementById('status-sub');
+
+            if (connected) {
+                icon.className = "stat-icon green";
+                icon.innerHTML = "🛡️";
+                text.innerText = "Authorized";
+                sub.innerText = "Active Node Session";
+            } else {
+                icon.className = "stat-icon red";
+                icon.innerHTML = "🔒";
+                text.innerText = customText || "Disconnected";
+                sub.innerText = "Offline Node";
+            }
+        }
+
+        function clearFirebaseConfig() {
+            localStorage.removeItem('yomo_db_url');
+            dbUrl = "";
+            localAppsDatabase = {};
+            if (syncInterval) {
+                clearInterval(syncInterval);
+                syncInterval = null;
+            }
+            updateConnectionStatus(false);
+            document.getElementById('view-login-screen').style.display = 'flex';
+            document.getElementById('view-dashboard').style.display = 'none';
+            clearForm();
+            showToast("Disconnected!", "error");
+        }
+
+        // Render searchable pushed updates list with Card Serial Number & Push Timestamp
+        function renderPushedList() {
+            const container = document.getElementById('pushed-apps-container');
+            container.innerHTML = "";
+
+            const keys = Object.keys(localAppsDatabase);
+            if (keys.length === 0) {
+                container.innerHTML = `<div style="text-align: center; padding: 20px; font-size: 13px; color: var(--text-sub); font-weight: 500;">No active update configurations</div>`;
+                return;
+            }
+
+            // Group keys by package name to compute Serial Numbers (Card #1, #2, #3...)
+            const packageGroups = {};
+            keys.forEach(key => {
+                const app = localAppsDatabase[key];
+                if (!app) return;
+                const pkg = app.packageName || app.package || (key.includes('_card_') ? key.split('_card_')[0].replace(/_/g, '.') : key.replace(/_/g, '.'));
+                if (!packageGroups[pkg]) {
+                    packageGroups[pkg] = [];
+                }
+                packageGroups[pkg].push(key);
+            });
+
+            // Map serial numbers per card
+            const serialMap = {};
+            Object.keys(packageGroups).forEach(pkg => {
+                packageGroups[pkg].forEach((key, index) => {
+                    serialMap[key] = index + 1;
+                });
+            });
+
+            keys.forEach(key => {
+                const app = localAppsDatabase[key];
+                if (!app) return;
+
+                const displayPkg = app.packageName || app.package || (key.includes('_card_') ? key.split('_card_')[0].replace(/_/g, '.') : key.replace(/_/g, '.'));
+                const serialNum = serialMap[key] || 1;
+                
+                const item = document.createElement('div');
+                const isSelected = (editingCardId === key);
+                item.className = `app-item ${isSelected ? 'selected' : ''}`;
+                item.onclick = () => loadAppConfig(key);
+
+                // Default logo logic
+                const displayLogo = (app.show_logo && app.iconMode === 'custom' && app.logo) ? app.logo : "data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2'%3e%3crect x='2' y='2' width='20' height='20' rx='5' ry='5'%3e%3c/rect%3e%3cpath d='M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z'%3e%3c/svg%3e";
+
+                // Formatted display version string
+                const displayVersion = (app.newVersion || '1.0.0').startsWith('v') ? (app.newVersion || '1.0.0') : `v${app.newVersion || '1.0.0'}`;
+                const displayPushedAt = app.pushed_at || 'Realtime Sync';
+
+                // Render standalone card with Title, Card Serial Badge, Package Name, Version, & Push Timestamp
+                item.innerHTML = `
+                    <div class="app-item-info">
+                        <div class="app-item-icon-wrapper">
+                            <img src="${displayLogo}" class="app-item-icon">
+                        </div>
+                        <div class="app-item-meta">
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span class="app-item-name">${app.title || 'Untitled App'}</span>
+                                <span style="font-size: 10px; font-weight: 800; background: var(--primary); color: white; padding: 2px 6px; border-radius: 6px; white-space: nowrap;">Card #${serialNum}</span>
+                            </div>
+                            <div class="app-item-pkg">${displayPkg} | ${displayVersion}</div>
+                            <div style="font-size: 10px; color: var(--text-sub); margin-top: 3px; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+                                <span>🕒 Pushed: ${displayPushedAt}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="app-item-actions">
+                        <button class="btn-action-list" onclick="event.stopPropagation(); loadAppConfig('${key}')" title="Edit App Update">
+                            <i data-lucide="edit-3" style="width: 16px; height: 16px; stroke-width: 2.5px;"></i>
+                        </button>
+                        <button class="btn-action-list red" onclick="event.stopPropagation(); deleteApplication('${key}')" title="Delete Update">
+                            <i data-lucide="trash-2" style="width: 16px; height: 16px; stroke-width: 2.5px;"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+            tryCreateIcons();
+        }
+
+        // Load specific card config into form for editing
+        function loadAppConfig(key) {
+            const app = localAppsDatabase[key];
+            if (app) {
+                isEditingActive = true;
+                editingCardId = key; // Activate specific card key editing
+                
+                const displayPkg = app.packageName || app.package || (key.includes('_card_') ? key.split('_card_')[0].replace(/_/g, '.') : key.replace(/_/g, '.'));
+                document.getElementById('input-pkg-name').value = displayPkg;
+                populateFormInputs(app);
+                updateLivePreview(app);
+                renderPushedList();
+                
+                // Show cancel button only during active edit mode
+                document.getElementById('btn-cancel-edit').style.display = 'block';
+                
+                showToast("Editing Selected Card", "info");
+                switchDashboardTab('manage');
+            }
+        }
+
+        // Filter pushed list via search bar
+        function filterPushedList() {
+            const query = document.getElementById('search-pushed-input').value.toLowerCase().trim();
+            const items = document.querySelectorAll('.app-item');
+            
+            items.forEach(item => {
+                const name = item.querySelector('.app-item-name').innerText.toLowerCase();
+                const pkg = item.querySelector('.app-item-pkg').innerText.toLowerCase();
+                if (name.includes(query) || pkg.includes(query)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // Sanitize package inputs
+        function sanitizePackageInput(element) {
+            element.value = element.value.replace(/[^a-zA-Z0-9.]/g, '');
+        }
+
+        // Delete application card configuration from Firebase
+        function deleteApplication(key) {
+            if (!dbUrl) {
+                showToast("Database Offline!", "error");
+                return;
+            }
+            if (!confirm("Are you sure you want to delete this application's update configuration card?")) return;
+
+            const targetUrl = dbUrl + "apps/" + key + ".json";
+            fetch(targetUrl, { method: 'DELETE' })
+            .then(res => {
+                if (!res.ok) throw new Error();
+                showToast("Card Deleted!", "error");
+                
+                delete localAppsDatabase[key];
+                if (editingCardId === key) {
+                    clearForm();
+                } else {
+                    renderPushedList();
+                }
+            })
+            .catch(err => {
+                showToast("Failed!", "error");
+            });
+        }
+
+        // Cancel Edit handler
+        function triggerCancelEditAction() {
+            triggerButtonLoading('btn-cancel-edit', () => {
+                clearForm();
+                showToast("Edit Cancelled - Ready for New Card", "info");
+            });
+        }
+
+        // Default state: Always clear form fields on launch
+        function clearForm() {
+            isEditingActive = false;
+            editingCardId = null; // Clear active card editing ID lock
+            
+            document.getElementById('editor-title-header').innerText = "➕ Add New Application Update";
+            document.getElementById('input-pkg-name').value = "";
+            document.getElementById('input-enable').checked = false;
+            document.getElementById('input-force').checked = false;
+            document.getElementById('input-title').value = "";
+            document.getElementById('input-app-version').value = "";
+            document.getElementById('input-new-version').value = "";
+            document.getElementById('input-logo-url').value = "";
+            document.getElementById('input-update-url').value = "";
+            document.getElementById('input-description').value = "";
+            document.getElementById('input-btn-exit-text').value = "";
+            document.getElementById('input-btn-update-text').value = "";
+            document.getElementById('input-developer').value = "";
+            document.getElementById('input-bg-gradient').value = "";
+            document.getElementById('input-exit-gradient').value = "";
+            document.getElementById('input-update-gradient').value = "";
+            
+            // Clear scheduler
+            document.getElementById('input-schedule-toggle').checked = false;
+            document.getElementById('input-schedule-date').value = "";
+            document.getElementById('input-schedule-time').value = "";
+            toggleSchedulerFields();
+
+            // Hide cancel edit button
+            document.getElementById('btn-cancel-edit').style.display = 'none';
+
+            // Auto-load default settings upon clearing
+            loadAndApplyDefaultFillSettings();
+            renderPushedList();
+        }
+
+        // Toggle custom logo text field input visibility
+        function toggleIconUrlField() {
+            const iconMode = document.getElementById('input-icon-mode').value;
+            const logoGroup = document.getElementById('group-logo-url');
+            if (iconMode === 'custom') {
+                logoGroup.style.display = 'block';
+            } else {
+                logoGroup.style.display = 'none';
+            }
+        }
+
+        // Toggle Scheduler fields visibility
+        function toggleSchedulerFields() {
+            const scheduleToggle = document.getElementById('input-schedule-toggle').checked;
+            const groupScheduler = document.getElementById('group-scheduler-inputs');
+            if (scheduleToggle) {
+                groupScheduler.style.display = 'block';
+            } else {
+                groupScheduler.style.display = 'none';
+            }
+        }
+
+        // Switch Dashboard Tabs
+        function switchDashboardTab(tab) {
+            const btnManage = document.getElementById('tab-manage');
+            const btnSettings = document.getElementById('tab-settings');
+            const paneManage = document.getElementById('pane-manage');
+            const paneSettings = document.getElementById('pane-settings');
+
+            if (tab === 'manage') {
+                btnManage.classList.add('active');
+                btnSettings.classList.remove('active');
+                paneManage.style.display = 'grid';
+                paneSettings.style.display = 'none';
+            } else {
+                btnManage.classList.remove('active');
+                btnSettings.classList.add('active');
+                paneManage.style.display = 'none';
+                paneSettings.style.display = 'grid';
+            }
+        }
+
+        // Real-Time Listener on database node using polling
+        function startRealtimeSyncListener() {
+            if (syncInterval) {
+                clearInterval(syncInterval);
+            }
+
+            syncInterval = setInterval(() => {
+                if (!dbUrl) return;
+
+                const checkUrl = dbUrl + "apps.json?nocache=" + Date.now();
+                fetch(checkUrl)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data) {
+                            localAppsDatabase = data;
+                            renderPushedList();
+                            
+                            if (!isEditingActive) {
+                                if (editingCardId && localAppsDatabase[editingCardId]) {
+                                    const app = localAppsDatabase[editingCardId];
+                                    if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'SELECT') {
+                                        populateFormInputs(app);
+                                    }
+                                    updateLivePreview(app);
+                                }
+                            }
+                        }
+                    })
+                    .catch(err => {
+                        console.log("Sync polling is active");
+                    });
+            }, 6000); 
+        }
+
+        function populateFormInputs(data) {
+            const cleanPkgDisplay = data.packageName || document.getElementById('input-pkg-name').value;
+            document.getElementById('editor-title-header').innerText = `⚙️ Editing Card: ${data.title || 'App'} (${cleanPkgDisplay})`;
+            
+            const isEnable = data.enable !== false;
+            document.getElementById('input-enable').checked = isEnable;
+            document.getElementById('input-force').checked = data.force === true;
+            document.getElementById('input-title').value = data.title || '';
+            document.getElementById('input-app-version').value = data.appVersion || '';
+            document.getElementById('input-new-version').value = data.newVersion || '';
+            document.getElementById('input-icon-mode').value = data.iconMode || 'system';
+            document.getElementById('input-logo-url').value = data.logo || '';
+            document.getElementById('input-update-url').value = data.update_url || '';
+            document.getElementById('input-description').value = data.description || '';
+            document.getElementById('input-btn-exit-text').value = data.button_exit_text || 'EXIT APP';
+            document.getElementById('input-btn-update-text').value = data.button_update_text || 'UPDATE NOW';
+            document.getElementById('input-developer').value = data.developer || '';
+            
+            document.getElementById('input-bg-gradient').value = data.background_gradient || '#5C74E5,#8FA2F8';
+            document.getElementById('input-exit-gradient').value = data.button_exit_color || '#FF496F,#FF5E3A';
+            document.getElementById('input-update-gradient').value = data.button_update_color || '#00E5FF,#0077FF';
+
+            // Scheduler populate
+            if (data.scheduleDate && data.scheduleTime) {
+                document.getElementById('input-schedule-toggle').checked = true;
+                document.getElementById('input-schedule-date').value = data.scheduleDate;
+                document.getElementById('input-schedule-time').value = data.scheduleTime;
+            } else {
+                document.getElementById('input-schedule-toggle').checked = false;
+                document.getElementById('input-schedule-date').value = "";
+                document.getElementById('input-schedule-time').value = "";
+            }
+            toggleSchedulerFields();
+
+            document.getElementById('input-show-logo').checked = data.show_logo !== false;
+            document.getElementById('input-show-version').checked = data.show_version !== false;
+            document.getElementById('input-show-desc').checked = data.show_description !== false;
+            document.getElementById('input-show-buttons').checked = data.show_buttons !== false;
+            document.getElementById('input-show-credit').checked = data.show_credit !== false;
+
+            // Update top layout active/disabled mode card
+            const modeIcon = document.getElementById('mode-icon');
+            const modeText = document.getElementById('mode-text');
+            const modeSub = document.getElementById('mode-sub');
+            if (isEnable) {
+                modeIcon.innerHTML = "📱";
+                modeText.innerText = "Active";
+                modeSub.innerText = "Dialog Popup ON";
+            } else {
+                modeIcon.innerHTML = "🚫";
+                modeText.innerText = "Disabled";
+                modeSub.innerText = "Dialog Popup OFF";
+            }
+
+            toggleIconUrlField();
+        }
+
+        // Auto-fetch target app version from silent telemetry node
+        function autoFetchInstalledVersion() {
+            triggerButtonLoading('btn-auto-fetch', () => {
+                const pkgInput = document.getElementById('input-pkg-name').value.trim();
+                if (!dbUrl || !pkgInput) {
+                    showToast("Package Required!", "error");
+                    return;
+                }
+
+                const safePackage = pkgInput.replace(/\./g, '_');
+                const telemetryUrl = dbUrl + "telemetry/" + safePackage + ".json?nocache=" + Date.now();
+
+                fetch(telemetryUrl)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data && data.installed_version) {
+                            document.getElementById('input-app-version').value = data.installed_version;
+                            updateLocalPreviewFromForm();
+                            showToast("Fetched!", "success");
+                        } else {
+                            showToast("Offline!", "error");
+                        }
+                    })
+                    .catch(err => {
+                        showToast("Failed!", "error");
+                    });
+            });
+        }
+
+        // Parse fields from local form input values to feed real-time Live Preview
+        function updateLocalPreviewFromForm() {
+            const isEnable = document.getElementById('input-enable').checked;
+            const data = {
+                enable: isEnable,
+                force: document.getElementById('input-force').checked,
+                title: document.getElementById('input-title').value || 'YOUTUBE PRO',
+                appVersion: document.getElementById('input-app-version').value || '1.0.0',
+                newVersion: document.getElementById('input-new-version').value || '2.0.0',
+                iconMode: document.getElementById('input-icon-mode').value,
+                logo: document.getElementById('input-logo-url').value,
+                description: document.getElementById('input-description').value || '• Dynamic Logs...',
+                button_exit_text: document.getElementById('input-btn-exit-text').value || 'EXIT APP',
+                button_update_text: document.getElementById('input-btn-update-text').value || 'UPDATE NOW',
+                developer: document.getElementById('input-developer').value || 'Mod by YOMO MODZ',
+                background_gradient: document.getElementById('input-bg-gradient').value || '#5C74E5,#8FA2F8',
+                button_exit_color: document.getElementById('input-exit-gradient').value || '#FF496F,#FF5E3A',
+                button_update_color: document.getElementById('input-update-gradient').value || '#00E5FF,#0077FF',
+                show_logo: document.getElementById('input-show-logo').checked,
+                show_version: document.getElementById('input-show-version').checked,
+                show_description: document.getElementById('input-show-desc').checked,
+                show_buttons: document.getElementById('input-show-buttons').checked,
+                show_credit: document.getElementById('input-show-credit').checked
+            };
+
+            const modeIcon = document.getElementById('mode-icon');
+            const modeText = document.getElementById('mode-text');
+            const modeSub = document.getElementById('mode-sub');
+            if (isEnable) {
+                modeIcon.innerHTML = "📱";
+                modeText.innerText = "Active";
+                modeSub.innerText = "Dialog Popup ON";
+            } else {
+                modeIcon.innerHTML = "🚫";
+                modeText.innerText = "Disabled";
+                modeSub.innerText = "Dialog Popup OFF";
+            }
+
+            updateLivePreview(data);
+        }
+
+        // Live preview replica rendering
+        function updateLivePreview(data) {
+            const dialog = document.getElementById('preview-dialog');
+            const logoWrapper = document.getElementById('preview-logo-wrapper');
+            const logoImg = document.getElementById('preview-logo-img');
+            const title = document.getElementById('preview-title');
+            const version = document.getElementById('preview-version');
+            const desc = document.getElementById('preview-desc-card');
+            const buttons = document.getElementById('preview-buttons');
+            const btnExit = document.getElementById('preview-btn-exit');
+            const btnUpdate = document.getElementById('preview-btn-update');
+            const credit = document.getElementById('preview-credit');
+
+            // Apply Background Gradients safely
+            const bgGradientColors = getColorsFromInput(data.background_gradient, ['#5C74E5', '#8FA2F8']);
+            dialog.style.background = `linear-gradient(to bottom, ${bgGradientColors[0]}, ${bgGradientColors[1]})`;
+
+            // App Name
+            title.innerText = data.title || "YOUTUBE PRO";
+
+            // Logo Wrapper System vs Custom placeholder logic
+            if (data.show_logo) {
+                logoWrapper.style.display = 'flex';
+                if (data.iconMode === 'custom' && data.logo) {
+                    logoImg.src = data.logo;
+                } else {
+                    logoImg.src = "data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2'%3e%3crect x='2' y='2' width='20' height='20' rx='5' ry='5'%3e%3c/rect%3e%3cpath d='M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z'%3e%3c/svg%3e";
+                }
+            } else {
+                logoWrapper.style.display = 'none';
+            }
+
+            // Version Indicator
+            if (data.show_version) {
+                version.style.display = 'block';
+                version.innerText = `• Version ${data.newVersion || '2.0.0'}`;
+            } else {
+                version.style.display = 'none';
+            }
+
+            // Description Card
+            if (data.show_description) {
+                desc.style.display = 'block';
+                desc.innerText = data.description || "• Fixed bugs\n• Enhanced layout";
+            } else {
+                desc.style.display = 'none';
+            }
+
+            // Action Buttons
+            if (data.show_buttons) {
+                buttons.style.display = 'flex';
+                btnExit.innerText = data.button_exit_text || 'EXIT APP';
+                btnUpdate.innerText = data.button_update_text || 'UPDATE NOW';
+
+                const exitColors = getColorsFromInput(data.button_exit_color, ['#FF496F', '#FF5E3A']);
+                btnExit.style.background = `linear-gradient(to right, ${exitColors[0]}, ${exitColors[1]})`;
+
+                const updateColors = getColorsFromInput(data.button_update_color, ['#00E5FF', '#0077FF']);
+                btnUpdate.style.background = `linear-gradient(to right, ${updateColors[0]}, ${updateColors[1]})`;
+            } else {
+                buttons.style.display = 'none';
+            }
+
+            // Developer Credit
+            if (data.show_credit) {
+                credit.style.display = 'block';
+                credit.innerText = data.developer || "Mod by YOMO MODZ";
+            } else {
+                credit.style.display = 'none';
+            }
+        }
+
+        // Helper to retrieve color gradients from CSV format
+        function getColorsFromInput(inputStr, defaultColors) {
+            if (!inputStr) return defaultColors;
+            const parts = inputStr.split(",");
+            if (parts.length < 2) return [parts[0].trim(), parts[0].trim()];
+            return [parts[0].trim(), parts[1].trim()];
+        }
+
+        /* Default Fill Settings Logic */
+        function triggerSaveDefaultsAction() {
+            saveDefaultFillSettings();
+        }
+
+        function saveDefaultFillSettings() {
+            if (!dbUrl) {
+                showToast("Database Offline. Cache saved locally.", "info");
+                saveDefaultsLocally();
+                return;
+            }
+
+            const defaults = {
+                developer: document.getElementById('default-developer').value.trim(),
+                button_exit_text: document.getElementById('default-btn-exit-text').value.trim(),
+                button_update_text: document.getElementById('default-btn-update-text').value.trim(),
+                update_url: document.getElementById('default-update-url').value.trim(),
+                background_gradient: document.getElementById('default-bg-gradient').value.trim(),
+                description: document.getElementById('default-description').value
+            };
+
+            const targetUrl = dbUrl + "defaults.json";
+            fetch(targetUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(defaults)
+            })
+            .then(res => {
+                if (!res.ok) throw new Error();
+                showToast("Default Fill Settings Saved Remotely!", "success");
+                localStorage.setItem('yomo_defaults', JSON.stringify(defaults));
+            })
+            .catch(err => {
+                showToast("Failed to save defaults remotely. Cache saved locally.", "error");
+                localStorage.setItem('yomo_defaults', JSON.stringify(defaults));
+            });
+        }
+
+        function saveDefaultsLocally() {
+            const defaults = {
+                developer: document.getElementById('default-developer').value.trim(),
+                button_exit_text: document.getElementById('default-btn-exit-text').value.trim(),
+                button_update_text: document.getElementById('default-btn-update-text').value.trim(),
+                update_url: document.getElementById('default-update-url').value.trim(),
+                background_gradient: document.getElementById('default-bg-gradient').value.trim(),
+                description: document.getElementById('default-description').value
+            };
+            localStorage.setItem('yomo_defaults', JSON.stringify(defaults));
+        }
+
+        function loadAndApplyDefaultFillSettings() {
+            // First load from local storage
+            const localDefaults = localStorage.getItem('yomo_defaults');
+            if (localDefaults) {
+                applyDefaultsToInputs(JSON.parse(localDefaults));
+            }
+
+            // Fetch live remote defaults silently if connected
+            if (dbUrl) {
+                fetch(dbUrl + "defaults.json?nocache=" + Date.now())
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data) {
+                            localStorage.setItem('yomo_defaults', JSON.stringify(data));
+                            applyDefaultsToInputs(data);
+                        }
+                    })
+                    .catch(err => console.log("Silent defaults load error: ", err));
+            }
+        }
+
+        function applyDefaultsToInputs(data) {
+            // Set default settings panel inputs
+            document.getElementById('default-developer').value = data.developer || '';
+            document.getElementById('default-btn-exit-text').value = data.button_exit_text || '';
+            document.getElementById('default-btn-update-text').value = data.button_update_text || '';
+            document.getElementById('default-update-url').value = data.update_url || '';
+            document.getElementById('default-bg-gradient').value = data.background_gradient || '';
+            document.getElementById('default-description').value = data.description || '';
+
+            // Apply to active editor fields ONLY if they are currently blank
+            if (!document.getElementById('input-developer').value) document.getElementById('input-developer').value = data.developer || '';
+            if (!document.getElementById('input-btn-exit-text').value) document.getElementById('input-btn-exit-text').value = data.button_exit_text || '';
+            if (!document.getElementById('input-btn-update-text').value) document.getElementById('input-btn-update-text').value = data.button_update_text || '';
+            if (!document.getElementById('input-update-url').value) document.getElementById('input-update-url').value = data.update_url || '';
+            if (!document.getElementById('input-bg-gradient').value) document.getElementById('input-bg-gradient').value = data.background_gradient || '';
+            if (!document.getElementById('input-description').value) document.getElementById('input-description').value = data.description || '';
+        }
+
+        /* Backup and Restore operations */
+        function triggerBackupAction() {
+            backupDatabaseData();
+        }
+
+        function backupDatabaseData() {
+            if (!dbUrl) {
+                showToast("Connect database to backup configurations!", "error");
+                return;
+            }
+            fetch(dbUrl + "apps.json?nocache=" + Date.now())
+                .then(res => res.json())
+                .then(data => {
+                    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2));
+                    const downloadAnchor = document.createElement('a');
+                    downloadAnchor.setAttribute("href", dataStr);
+                    downloadAnchor.setAttribute("download", "yomo_database_backup.json");
+                    document.body.appendChild(downloadAnchor);
+                    downloadAnchor.click();
+                    downloadAnchor.remove();
+                    showToast("Database configuration backup successful!", "success");
+                })
+                .catch(err => showToast("Failed to backup database data!", "error"));
+        }
+
+        function triggerRestoreUpload() {
+            if (!dbUrl) {
+                showToast("Connect database to restore configurations!", "error");
+                return;
+            }
+            document.getElementById('restore-file-input').click();
+        }
+
+        function handleRestoreUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsedJson = JSON.parse(e.target.result);
+                    if (!confirm("Are you sure you want to completely overwrite current database configurations with this backup?")) {
+                        input.value = "";
+                        return;
+                    }
+                    
+                    fetch(dbUrl + "apps.json", {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(parsedJson)
+                    })
+                    .then(res => {
+                        if (!res.ok) throw new Error();
+                        showToast("Configurations restored successfully!", "success");
+                        localAppsDatabase = parsedJson;
+                        renderPushedList();
+                    })
+                    .catch(err => showToast("Failed to write restored JSON to Firebase!", "error"));
+
+                } catch (err) {
+                    showToast("Invalid JSON file structure!", "error");
+                }
+                input.value = "";
+            };
+            reader.readAsText(file);
+        }
+
+        /* Dual Gradient Color Picker Modal Operations */
+        function openDualColorPicker(targetId) {
+            activePickerTargetId = targetId;
+            const currentVal = document.getElementById(targetId).value.trim();
+            let c1 = "#5C74E5";
+            let c2 = "#8FA2F8";
+            
+            // Auto fallback formats if invalid
+            if (currentVal) {
+                const colors = currentVal.split(",");
+                if (colors.length >= 1 && colors[0].startsWith("#")) c1 = colors[0].trim();
+                if (colors.length >= 2 && colors[1].startsWith("#")) c2 = colors[1].trim();
+            }
+            
+            document.getElementById('modal-color-1').value = c1;
+            document.getElementById('modal-color-2').value = c2;
+            updateModalGradientPreview();
+            
+            // Connect dynamic preview update listeners
+            document.getElementById('modal-color-1').oninput = updateModalGradientPreview;
+            document.getElementById('modal-color-2').oninput = updateModalGradientPreview;
+
+            document.getElementById('dual-picker-modal').style.display = 'flex';
+        }
+
+        function updateModalGradientPreview() {
+            const c1 = document.getElementById('modal-color-1').value;
+            const c2 = document.getElementById('modal-color-2').value;
+            document.getElementById('modal-gradient-preview').style.background = `linear-gradient(to right, ${c1}, ${c2})`;
+        }
+
+        function closeDualColorPicker() {
+            document.getElementById('dual-picker-modal').style.display = 'none';
+        }
+
+        function confirmDualColorSelection() {
+            const c1 = document.getElementById('modal-color-1').value;
+            const c2 = document.getElementById('modal-color-2').value;
+            const formatted = `${c1},${c2}`;
+            
+            if (activePickerTargetId) {
+                const targetInput = document.getElementById(activePickerTargetId);
+                targetInput.value = formatted;
+                
+                // Fire dynamic update events immediately
+                if (activePickerTargetId.startsWith('input-')) {
+                    updateLocalPreviewFromForm();
+                }
+            }
+            closeDualColorPicker();
+            showToast("Gradient Applied!", "success");
+        }
+
+        function resetGradientField(targetId, defaultValue) {
+            const targetInput = document.getElementById(targetId);
+            targetInput.value = defaultValue;
+            if (targetId.startsWith('input-')) {
+                updateLocalPreviewFromForm();
+            }
+            showToast("Gradient Reset!", "info");
+        }
+
+        /* Capsule Toast System */
+        function showToast(message, type = "success") {
+            const container = document.getElementById('toast-container');
+            
+            // Remove previous toast instantly
+            const existingToast = container.querySelector('.toast');
+            if (existingToast) {
+                existingToast.remove();
+                if (activeToastTimeout) clearTimeout(activeToastTimeout);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.style.transform = 'translateY(50px)';
+            toast.style.opacity = '0';
+            toast.style.transition = 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+            toast.style.padding = '10px 20px';
+            toast.style.borderRadius = '30px';
+            toast.style.fontSize = '12px';
+            toast.style.fontWeight = '800';
+            toast.style.display = 'flex';
+            toast.style.alignItems = 'center';
+            toast.style.gap = '8px';
+            toast.style.boxShadow = '0 6px 20px rgba(0,0,0,0.1)';
+            toast.style.textTransform = 'uppercase';
+            toast.style.whiteSpace = 'nowrap';
+            toast.style.backdropFilter = 'blur(4px)';
+            
+            toast.innerHTML = `
+                <span>${type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️'}</span>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.transform = 'translateY(0)';
+                toast.style.opacity = '1';
+            }, 10);
+
+            activeToastTimeout = setTimeout(() => {
+                toast.style.transform = 'translateY(-20px)';
+                toast.style.opacity = '0';
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 2500);
+        }
+
+        // Publish configuration with Button Spinner
+        function triggerPublishAction() {
+            triggerButtonLoading('btn-publish', () => {
+                publishConfiguration();
+            });
+        }
+
+        function publishConfiguration() {
+            const pkgInput = document.getElementById('input-pkg-name').value.trim();
+            if (!dbUrl) {
+                showToast("Database Offline!", "error");
+                return;
+            }
+
+            if (!pkgInput) {
+                showToast("Application Package Name is compulsory!", "error");
+                return;
+            }
+
+            const safePackage = pkgInput.replace(/\./g, '_');
+
+            // Determine Target Database Key for Card Record:
+            let targetKey = editingCardId;
+            if (!targetKey) {
+                if (!localAppsDatabase[safePackage]) {
+                    targetKey = safePackage;
+                } else {
+                    targetKey = safePackage + "_card_" + Date.now();
+                }
+            }
+
+            const enable = document.getElementById('input-enable').checked;
+            const force = document.getElementById('input-force').checked;
+            const title = document.getElementById('input-title').value.trim();
+            const appVersion = document.getElementById('input-app-version').value.trim();
+            const newVersion = document.getElementById('input-new-version').value.trim();
+            const iconMode = document.getElementById('input-icon-mode').value;
+            const logo = document.getElementById('input-logo-url').value.trim();
+            const updateUrl = document.getElementById('input-update-url').value.trim();
+            const description = document.getElementById('input-description').value;
+            const btnExitText = document.getElementById('input-btn-exit-text').value.trim();
+            const btnUpdateText = document.getElementById('input-btn-update-text').value.trim();
+            const developer = document.getElementById('input-developer').value.trim();
+            
+            const bgGradient = document.getElementById('input-bg-gradient').value.trim();
+            const btnExitColor = document.getElementById('input-exit-gradient').value.trim();
+            const btnUpdateColor = document.getElementById('input-update-gradient').value.trim();
+
+            const showLogo = document.getElementById('input-show-logo').checked;
+            const showVersion = document.getElementById('input-show-version').checked;
+            const showDescription = document.getElementById('input-show-desc').checked;
+            const showButtons = document.getElementById('input-show-buttons').checked;
+            const showCredit = document.getElementById('input-show-credit').checked;
+
+            const isScheduled = document.getElementById('input-schedule-toggle').checked;
+            const scheduleDate = isScheduled ? document.getElementById('input-schedule-date').value : "";
+            const scheduleTime = isScheduled ? document.getElementById('input-schedule-time').value : "";
+
+            if (!title || !appVersion || !newVersion || !updateUrl) {
+                showToast("Please fill all required fields!", "error");
+                return;
+            }
+
+            // Format current date & time
+            const now = new Date();
+            const pushTimestamp = now.toLocaleDateString() + ", " + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            // Preserve timestamp if editing, or create new timestamp
+            const existingCard = localAppsDatabase[targetKey];
+            const cardPushedAt = (editingCardId && existingCard && existingCard.pushed_at) ? existingCard.pushed_at : pushTimestamp;
+
+            const data = {
+                packageName: pkgInput,
+                enable: enable,
+                force: force,
+                title: title,
+                appVersion: appVersion,
+                newVersion: newVersion,
+                iconMode: iconMode,
+                logo: logo,
+                update_url: updateUrl,
+                description: description,
+                button_exit_text: btnExitText,
+                button_update_text: btnUpdateText,
+                developer: developer,
+                background_gradient: bgGradient,
+                button_exit_color: btnExitColor,
+                button_update_color: btnUpdateColor,
+                scheduleDate: scheduleDate,
+                scheduleTime: scheduleTime,
+                show_logo: showLogo,
+                show_version: showVersion,
+                show_description: showDescription,
+                show_buttons: showButtons,
+                show_credit: showCredit,
+                pushed_at: cardPushedAt
+            };
+
+            const targetUrl = dbUrl + "apps/" + targetKey + ".json";
+            const mainAppUrl = dbUrl + "apps/" + safePackage + ".json";
+
+            // Save card record
+            fetch(targetUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(response => {
+                if (!response.ok) throw new Error("Sync failed with status " + response.status);
+                return response.json();
+            })
+            .then(() => {
+                // Synchronize Main Node so Injected Android Application receives the update!
+                if (targetKey !== safePackage) {
+                    return fetch(mainAppUrl, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                }
+            })
+            .then(() => {
+                localAppsDatabase[targetKey] = data;
+                localAppsDatabase[safePackage] = data;
+                renderPushedList();
+                
+                if (editingCardId) {
+                    showToast("Card Updated & App Synced!", "success");
+                } else {
+                    showToast("New Card Pushed & App Synced!", "success");
+                }
+                
+                clearForm();
+            })
+            .catch((error) => {
+                showToast("Synchronization Failed!", "error");
+            });
+        }
+    </script>
+</body>
+</html>
